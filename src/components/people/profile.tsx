@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { accessFor, can, type Viewer } from "@/lib/auth/viewer";
 import { fmtDate, isoOf, today } from "@/lib/dates";
 import { EmployeeAvatar } from "@/components/ui/avatar";
+import { PhotoEditor } from "./photo-editor";
 import { StatusBadge, Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -52,10 +53,10 @@ export async function EmployeeProfile({ v, id, tab = "overview", base, month }: 
   return (
     <div>
       <div className="card overflow-hidden mb-5">
-        <div className="h-20 sm:h-24 bg-gradient-to-r from-brand-100 via-brand-50 to-canvas" aria-hidden />
+        <div className="hero h-24 sm:h-28" aria-hidden />
         <div className="px-5 sm:px-6 pb-5 -mt-10 sm:-mt-12">
           <div className="flex flex-col lg:flex-row lg:items-end gap-4">
-            <EmployeeAvatar employee={e} size={92} className="ring-4" />
+            {self || hr ? <PhotoEditor employee={{ id: e.id, firstName: e.firstName, lastName: e.lastName, photoUrl: e.photoUrl }} size={96} /> : <EmployeeAvatar employee={e} size={96} className="ring-4" />}
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-[22px] sm:text-[24px] leading-tight">{e.firstName} {e.lastName}</h1>

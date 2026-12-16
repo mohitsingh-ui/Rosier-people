@@ -4,27 +4,32 @@ import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/auth/viewer";
 import { fmtDate, today, greeting } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { accent } from "@/lib/colors";
 import { DashboardCard } from "@/components/ui/card";
 import { EmployeeAvatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { EmptyState, Progress } from "@/components/ui/misc";
 import { AttendanceWidget } from "@/components/attendance-widget";
-import { leaveBalances, todaysAttendance, upcomingHolidays, upcomingCelebrations, visibleAnnouncements, pendingApprovals, teamToday } from "@/server/queries";
+import { leaveBalances, todaysAttendance, widgetRecord, upcomingHolidays, upcomingCelebrations, visibleAnnouncements, pendingApprovals, teamToday } from "@/server/queries";
 import { myTasks } from "@/server/my-tasks";
 
 export async function Greeting({ v, right }: { v: Viewer; right?: React.ReactNode }) {
   const e = v.employee;
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
-      <div className="flex items-center gap-4">
-        {e && <EmployeeAvatar employee={e} size={52} />}
-        <div>
-          <p className="text-[12.5px] text-muted">{fmtDate(today(), "EEEE, d MMMM")}</p>
-          <h1 className="text-[22px] sm:text-[24px] leading-tight">{greeting()}, {e?.firstName ?? "there"}</h1>
-          {e && <p className="text-[13px] text-muted">{e.designation} · {e.department}</p>}
+    <div className="hero relative overflow-hidden rounded-[18px] text-white px-5 sm:px-7 py-6 mb-6 shadow-[0_12px_32px_-12px_rgb(120_73_0/0.55)]">
+      <div aria-hidden className="absolute -right-10 -top-16 size-56 rounded-full bg-white/8" />
+      <div aria-hidden className="absolute right-24 -bottom-20 size-44 rounded-full bg-amber/25" />
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          {e && <EmployeeAvatar employee={e} size={60} className="ring-4 ring-white/25" />}
+          <div>
+            <p className="text-[12.5px] text-white/75">{fmtDate(today(), "EEEE, d MMMM")}</p>
+            <h1 className="text-[22px] sm:text-[26px] leading-tight text-white">{greeting()}, {e?.firstName ?? "there"} 👋</h1>
+            {e && <p className="text-[13px] text-white/80">{e.designation} · {e.department}</p>}
+          </div>
         </div>
+        {right}
       </div>
-      {right}
     </div>
   );
 }
@@ -40,12 +45,15 @@ export function QuickActions({ v }: { v: Viewer }) {
   if (!v.employeeId) return null;
   return (
     <div className="grid grid-cols-5 gap-2 sm:gap-3">
-      {items.map(({ href, label, Icon }) => (
-        <Link key={href} href={href} className="card flex flex-col items-center justify-center gap-2 py-3.5 px-1 text-center hover:border-line-2 hover:bg-brand-50/40 transition-colors">
-          <span className="size-9 rounded-full bg-brand-50 text-brand grid place-items-center"><Icon className="size-4" /></span>
-          <span className="text-[11.5px] sm:text-[12.5px] text-ink-2 leading-tight">{label}</span>
-        </Link>
-      ))}
+      {items.map(({ href, label, Icon }, i) => {
+        const c = accent(i);
+        return (
+          <Link key={href} href={href} className="card group flex flex-col items-center justify-center gap-2 py-4 px-1 text-center hover:-translate-y-0.5 hover:shadow-pop transition-all" style={{ borderBottom: `3px solid ${c.fg}` }}>
+            <span className="size-10 sm:size-11 rounded-[12px] grid place-items-center transition-transform group-hover:scale-105" style={{ background: c.bg, color: c.fg }}><Icon className="size-5" /></span>
+            <span className="text-[11.5px] sm:text-[12.5px] text-ink-2 font-medium leading-tight">{label}</span>
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -60,7 +68,7 @@ export async function MyAttendance({ v }: { v: Viewer }) {
   const shift = emp?.shift ?? { name: "General", startTime: "09:30", endTime: "18:30" };
   return (
     <AttendanceWidget
-      record={rec ? { checkIn: rec.checkIn?.toISOString() ?? null, checkOut: rec.checkOut?.toISOString() ?? null, status: rec.status, workMinutes: rec.workMinutes } : null}
+      record={widgetRecord(rec)}
       shift={{ name: shift.name, startTime: shift.startTime, endTime: shift.endTime }}
       onLeave={leave?.leaveType.name ?? null}
     />
@@ -73,10 +81,10 @@ export async function LeaveBalanceCard({ v }: { v: Viewer }) {
   return (
     <DashboardCard title="Leave balance" subtitle={`${today().getUTCFullYear()}`} action={<Link href="/leave?apply=1" className="text-[13px] text-brand hover:underline">Apply</Link>}>
       <ul className="grid grid-cols-2 gap-3">
-        {bal.slice(0, 4).map((b) => (
-          <li key={b.id} className="rounded-ctl bg-soft/70 px-3.5 py-3">
-            <div className="text-[12px] text-muted truncate">{b.leaveType.name}</div>
-            <div className="flex items-baseline gap-1 mt-0.5"><span className="text-[22px] font-semibold tabular-nums">{b.available}</span><span className="text-[12px] text-muted">/ {b.allocated + b.carriedForward}</span></div>
+        {bal.slice(0, 4).map((b, i) => (
+          <li key={b.id} className="rounded-ctl px-3.5 py-3" style={{ background: accent(i + 1).bg }}>
+            <div className="text-[12px] font-medium truncate" style={{ color: accent(i + 1).fg }}>{b.leaveType.name}</div>
+            <div className="flex items-baseline gap-1 mt-0.5"><span className="text-[24px] font-semibold tabular-nums text-ink">{b.available}</span><span className="text-[12px] text-muted">/ {b.allocated + b.carriedForward}</span></div>
             {b.pending > 0 && <div className="text-[11.5px] text-warn">{b.pending} pending</div>}
           </li>
         ))}
@@ -95,13 +103,13 @@ export async function MyTasksCard({ v }: { v: Viewer }) {
         <EmptyState compact icon={CheckCircle2} title="You're all set" body="No pending documents, forms or tasks." />
       ) : (
         <ul className="divide-y divide-line -my-1">
-          {tasks.slice(0, 6).map((t) => {
+          {tasks.slice(0, 6).map((t, i) => {
             const Icon = TASK_ICON[t.kind];
             const overdue = t.due && t.due < today();
             return (
               <li key={t.id}>
                 <Link href={t.href} className="flex items-center gap-3 py-2.5 group">
-                  <span className="size-8 rounded-full bg-brand-50 text-brand grid place-items-center shrink-0"><Icon className="size-4" /></span>
+                  <span className="size-8 rounded-[10px] grid place-items-center shrink-0" style={{ background: accent(i + 2).bg, color: accent(i + 2).fg }}><Icon className="size-4" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13.5px] text-ink truncate group-hover:text-brand">{t.title}</span>
                     {(t.hint || t.due) && <span className={cn("block text-[12px] truncate", overdue ? "text-bad" : "text-muted")}>{t.hint}{t.hint && t.due ? " · " : ""}{t.due ? `${overdue ? "Overdue since" : "Due"} ${fmtDate(t.due, "d MMM")}` : ""}</span>}
@@ -122,11 +130,11 @@ export async function UpcomingCard({ scopeIds }: { scopeIds?: string[] }) {
   return (
     <DashboardCard title="Coming up" action={<Link href="/leave?tab=holidays" className="text-[13px] text-brand hover:underline">Holiday calendar</Link>}>
       <ul className="space-y-3">
-        {holidays.map((h) => (
+        {holidays.map((h, i) => (
           <li key={h.id} className="flex items-center gap-3">
-            <span className="w-11 text-center rounded-lg bg-brand-50 py-1 shrink-0">
-              <span className="block text-[10px] uppercase text-brand font-semibold">{fmtDate(h.date, "MMM")}</span>
-              <span className="block text-[16px] font-semibold leading-tight">{fmtDate(h.date, "d")}</span>
+            <span className="w-11 text-center rounded-[10px] overflow-hidden shrink-0 border border-line bg-white">
+              <span className="block text-[10px] uppercase text-white font-semibold py-0.5" style={{ background: accent(i * 3).fg }}>{fmtDate(h.date, "MMM")}</span>
+              <span className="block text-[16px] font-semibold leading-tight py-0.5">{fmtDate(h.date, "d")}</span>
             </span>
             <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-medium truncate">{h.name}</span><span className="text-[12px] text-muted">{fmtDate(h.date, "EEEE")}</span></span>
             {h.type !== "PUBLIC" && <Badge tone={h.type === "OPTIONAL" ? "neutral" : "brand"}>{h.type === "OPTIONAL" ? "Optional" : "Company"}</Badge>}
@@ -191,10 +199,10 @@ export async function TeamTodayCard({ v }: { v: Viewer }) {
   return (
     <DashboardCard title="My team today" subtitle={`${rows.length} people in your reporting line`} action={<Link href="/my-team" className="text-[13px] text-brand hover:underline">Open My Team</Link>}>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {stats.map(({ label, value, Icon }) => (
-          <div key={label} className="rounded-ctl border border-line px-3.5 py-3">
-            <div className="flex items-center gap-1.5 text-[12px] text-muted"><Icon className="size-3.5" />{label}</div>
-            <div className="text-[22px] font-semibold tabular-nums mt-0.5">{value}</div>
+        {stats.map(({ label, value, Icon }, i) => (
+          <div key={label} className="rounded-ctl px-3.5 py-3" style={{ background: [accent(5), accent(4), accent(2), accent(0)][i].bg }}>
+            <div className="flex items-center gap-1.5 text-[12px] font-medium" style={{ color: [accent(5), accent(4), accent(2), accent(0)][i].fg }}><Icon className="size-3.5" />{label}</div>
+            <div className="text-[24px] font-semibold tabular-nums mt-0.5">{value}</div>
           </div>
         ))}
       </div>

@@ -12,12 +12,13 @@ import { EmployeeAvatar } from "@/components/ui/avatar";
 import { ActionButton } from "@/components/ui/action-button";
 import { AttendanceWidget } from "@/components/attendance-widget";
 import { AttendanceCalendar } from "@/components/attendance/calendar";
+import { AttendanceLog } from "@/components/attendance/log";
 import { ApprovalCard } from "@/components/approvals/approval-card";
 import { CorrectionForm, WfhForm, OverrideForm } from "@/components/attendance/forms";
 import { AutoOpen } from "@/components/leave/forms";
 import { FilterDropdown, DateFilter } from "@/components/ui/filters";
 import { decideCorrection, decideWfh, cancelWfh } from "@/server/attendance";
-import { teamToday } from "@/server/queries";
+import { teamToday, todaysAttendance, widgetRecord } from "@/server/queries";
 
 export const metadata = { title: "Attendance" };
 
@@ -56,7 +57,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   async function Mine() {
     const id = v.employeeId!;
     const [rec, emp, leave, corrections] = await Promise.all([
-      db.attendance.findUnique({ where: { employeeId_date: { employeeId: id, date: today() } } }),
+      todaysAttendance(id),
       db.employee.findUniqueOrThrow({ where: { id }, include: { shift: true } }),
       db.leaveRequest.findFirst({ where: { employeeId: id, status: "APPROVED", halfDay: "NONE", startDate: { lte: today() }, endDate: { gte: today() } }, include: { leaveType: true } }),
       db.attendanceCorrection.findMany({ where: { employeeId: id }, orderBy: { createdAt: "desc" }, take: 5 }),
@@ -65,13 +66,16 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     return (
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="space-y-6">
-          <AttendanceWidget record={rec ? { checkIn: rec.checkIn?.toISOString() ?? null, checkOut: rec.checkOut?.toISOString() ?? null, status: rec.status, workMinutes: rec.workMinutes } : null} shift={shift} onLeave={leave?.leaveType.name ?? null} />
+          <AttendanceWidget record={widgetRecord(rec)} shift={shift} onLeave={leave?.leaveType.name ?? null} />
           <Section title="My corrections">
             {corrections.length === 0 ? <p className="text-[13px] text-muted">None requested.</p> : <ul className="space-y-2.5">{corrections.map((c) => <li key={c.id} className="flex justify-between gap-3 text-[13px]"><span>{fmtDate(c.date, "EEE d MMM")}<span className="block text-[12px] text-muted truncate max-w-48">{c.reason}</span></span><StatusBadge status={c.status} /></li>)}</ul>}
           </Section>
-          <p className="text-[12px] text-muted px-1">Check-ins work from web and phone (with location on mobile). Biometric and selfie check-ins sync in automatically once connected in Settings → Integrations.</p>
+          <p className="text-[12px] text-muted px-1">Check in and out as many times as you need, from web or phone (with location on mobile). Your working hours add up every session; breaks between sessions are counted as breaks.</p>
         </div>
-        <div className="lg:col-span-2 card p-5"><AttendanceCalendar employeeId={id} month={sp.month ?? currentMonth()} baseHref="/attendance?tab=mine" /></div>
+        <div className="lg:col-span-2 space-y-6">
+          <AttendanceLog employeeId={id} shift={shift} />
+          <div className="card p-5"><AttendanceCalendar employeeId={id} month={sp.month ?? currentMonth()} baseHref="/attendance?tab=mine" /></div>
+        </div>
       </div>
     );
   }

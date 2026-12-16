@@ -13,9 +13,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const showOrg = isHr && view !== "me";
 
   const toggle = isHr ? (
-    <div className="inline-flex rounded-ctl border border-line-2 bg-white p-0.5 text-[13px]" role="tablist">
+    <div className="inline-flex rounded-full bg-white/15 p-1 text-[13px] backdrop-blur" role="tablist">
       {[["org", "Organization", "/dashboard"], ["me", "My dashboard", "/dashboard?view=me"]].map(([k, l, href]) => (
-        <Link key={k} href={href} role="tab" aria-selected={(k === "org") === showOrg} className={cn("px-3.5 h-8 grid place-items-center rounded-lg", (k === "org") === showOrg ? "bg-brand text-white" : "text-ink-2 hover:bg-soft")}>{l}</Link>
+        <Link key={k} href={href} role="tab" aria-selected={(k === "org") === showOrg} className={cn("px-4 h-8 grid place-items-center rounded-full font-medium", (k === "org") === showOrg ? "bg-white text-brand" : "text-white/85 hover:bg-white/10")}>{l}</Link>
       ))}
     </div>
   ) : null;

@@ -417,6 +417,9 @@ async function main() {
     }
   }
   await db.attendance.createMany({ data: attendanceRows });
+  // Each day's check-in → check-out becomes its first session (days can have several).
+  await db.$executeRawUnsafe(`INSERT INTO "attendance_punches" ("id", "attendanceId", "employeeId", "inAt", "outAt", "source", "latitude", "longitude")
+    SELECT 'sd' || md5("id"), "id", "employeeId", "checkIn", "checkOut", "source", "latitude", "longitude" FROM "attendance" WHERE "checkIn" IS NOT NULL`);
   const corrAtt = await db.attendance.findFirst({ where: { employeeId: emp["ROS-013"].id, date: past(3) } });
   await db.attendanceCorrection.create({ data: { employeeId: emp["ROS-013"].id, attendanceId: corrAtt?.id, date: past(3), requestedCheckIn: at(past(3), 9, 20), requestedCheckOut: at(past(3), 18, 45), reason: "Forgot to check out — was at the product shoot till 6:45.", approverId: emp["ROS-004"].id } });
   await db.attendanceCorrection.create({ data: { employeeId: emp["ROS-020"].id, date: past(2), requestedCheckIn: at(past(2), 7, 58), reason: "Biometric device was offline in the morning.", approverId: emp["ROS-019"].id } });

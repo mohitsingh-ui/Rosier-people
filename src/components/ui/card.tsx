@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { accent, accentFor } from "@/lib/colors";
 import type { ReactNode } from "react";
 
 export function Card({ className, children, ...rest }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
@@ -40,18 +41,21 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: Re
   );
 }
 
-export function MetricCard({ label, value, hint, href, tone }: { label: string; value: ReactNode; hint?: ReactNode; href?: string; tone?: "warn" | "bad" | "ok" }) {
+export function MetricCard({ label, value, hint, href, tone, accentIndex }: { label: string; value: ReactNode; hint?: ReactNode; href?: string; tone?: "warn" | "bad" | "ok"; accentIndex?: number }) {
+  const c = accentIndex == null ? accentFor(label) : accent(accentIndex);
   const body = (
     <>
-      <div className="text-[12.5px] text-muted">{label}</div>
-      <div className={cn("mt-1 text-[26px] font-semibold tracking-tight tabular-nums", tone === "bad" && "text-bad", tone === "warn" && "text-warn")}>{value}</div>
-      {hint && <div className="text-[12px] text-muted mt-0.5">{hint}</div>}
+      <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: c.fg }} />
+      <span aria-hidden className="absolute -right-6 -top-6 size-20 rounded-full" style={{ background: c.bg }} />
+      <div className="relative text-[12.5px] font-medium" style={{ color: c.fg }}>{label}</div>
+      <div className={cn("relative mt-1 text-[26px] font-semibold tracking-tight tabular-nums", tone === "bad" && "text-bad", tone === "warn" && "text-warn", tone === "ok" && "text-ok")}>{value}</div>
+      {hint && <div className="relative text-[12px] text-muted mt-0.5">{hint}</div>}
     </>
   );
   return href ? (
-    <a href={href} className="card block px-4 py-3.5 hover:border-line-2 transition-colors">{body}</a>
+    <a href={href} className="card relative overflow-hidden block pl-5 pr-4 py-3.5 hover:shadow-pop hover:-translate-y-0.5 transition-all">{body}</a>
   ) : (
-    <div className="card px-4 py-3.5">{body}</div>
+    <div className="card relative overflow-hidden pl-5 pr-4 py-3.5">{body}</div>
   );
 }
 

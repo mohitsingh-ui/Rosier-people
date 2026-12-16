@@ -9,6 +9,7 @@ export const initials = (e: { firstName: string; lastName: string }) =>
 
 export function humanize(v: string | null | undefined) {
   if (!v) return "—";
+  if (/^(WFH|HR|PF|ESI|TDS|PT|LOP|OT|CL|SL|EL)$/.test(v)) return v;
   return v.toLowerCase().split("_").map((w, i) => (i === 0 ? w[0].toUpperCase() + w.slice(1) : w)).join(" ");
 }
 

@@ -23,7 +23,16 @@ export async function leaveBalances(employeeId: string, year = today().getUTCFul
 }
 
 export async function todaysAttendance(employeeId: string) {
-  return db.attendance.findUnique({ where: { employeeId_date: { employeeId, date: today() } } });
+  return db.attendance.findUnique({ where: { employeeId_date: { employeeId, date: today() } }, include: { punches: { orderBy: { inAt: "asc" } } } });
+}
+
+/** Shape a day's attendance for the clock card. Days from before sessions existed show their single in/out. */
+export function widgetRecord(rec: Awaited<ReturnType<typeof todaysAttendance>>) {
+  if (!rec) return null;
+  const sessions = rec.punches.length
+    ? rec.punches.map((p) => ({ inAt: p.inAt.toISOString(), outAt: p.outAt?.toISOString() ?? null }))
+    : rec.checkIn ? [{ inAt: rec.checkIn.toISOString(), outAt: rec.checkOut?.toISOString() ?? null }] : [];
+  return { status: rec.status, sessions };
 }
 
 export async function upcomingHolidays(limit = 4) {

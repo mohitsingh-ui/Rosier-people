@@ -22,16 +22,16 @@ export function Topbar({ me, unread }: { me: Me; unread: number }) {
   const [mac, setMac] = useState(true);
   useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
   return (
-    <header className="sticky top-0 z-30 h-16 bg-canvas/85 backdrop-blur border-b border-line">
+    <header className="sticky top-0 z-30 h-16 bg-white/92 backdrop-blur border-b border-line shadow-[0_1px_0_rgb(36_26_18/0.02)]">
       <div className="h-full flex items-center gap-2 sm:gap-3 px-4 sm:px-6 lg:px-8">
         <Link href="/dashboard" className="lg:hidden" aria-label="Home"><LogoMark size={30} /></Link>
-        <button onClick={openSearch} className="flex-1 min-w-0 max-w-md flex items-center gap-2.5 h-9 rounded-ctl border border-line-2 bg-white px-3 text-[13.5px] text-faint hover:border-faint transition-colors" aria-label="Search">
+        <button onClick={openSearch} className="flex-1 min-w-0 max-w-md flex items-center gap-2.5 h-9 rounded-full border border-line bg-soft/70 px-3.5 text-[13.5px] text-faint hover:border-faint transition-colors" aria-label="Search">
           <Search className="size-4" />
           <span className="flex-1 text-left truncate">Search people, documents…</span>
           <kbd className="hidden sm:inline text-[11px] text-muted border border-line rounded px-1.5">{mac ? "⌘" : "Ctrl"} K</kbd>
         </button>
         <div className="flex-1 hidden md:block" />
-        <button onClick={openAssist} className="h-9 px-3 rounded-ctl inline-flex items-center gap-2 text-[13px] font-medium text-brand bg-brand-50 hover:bg-brand-100" aria-label="Open Rosier Assist">
+        <button onClick={openAssist} className="h-9 px-3.5 rounded-full inline-flex items-center gap-2 text-[13px] font-medium text-white bg-gradient-to-r from-violet to-pink hover:opacity-90 shadow-[0_4px_12px_-4px_rgb(123_79_214/0.6)]" aria-label="Open Rosier Assist">
           <Sparkles className="size-4" /><span className="hidden sm:inline">Rosier Assist</span>
         </button>
         <NotificationPanel initialUnread={unread} />

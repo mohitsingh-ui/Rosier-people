@@ -9,6 +9,7 @@ import { emit } from "@/lib/workflow";
 import { notifyEmployees } from "@/lib/notify";
 import { storeUpload } from "@/lib/storage";
 import { dateOnly, hmToMinutes, istMinutes, today, countWorkingDays, isoOf } from "@/lib/dates";
+import { shiftFor, recomputeDay, resetPunches } from "@/lib/attendance-calc";
 import "./workflows";
 
 const name = (v: Viewer) => (v.employee ? `${v.employee.firstName} ${v.employee.lastName}` : v.email);
@@ -16,11 +17,6 @@ const name = (v: Viewer) => (v.employee ? `${v.employee.firstName} ${v.employee.
 function me(v: Viewer) {
   if (!v.employeeId) throw new UserError("Your login isn't linked to an employee record.");
   return v.employeeId;
-}
-
-async function shiftFor(employeeId: string) {
-  const e = await db.employee.findUniqueOrThrow({ where: { id: employeeId }, include: { shift: true } });
-  return e.shift ?? (await db.shift.findFirst({ where: { isDefault: true } })) ?? { startTime: "09:30", endTime: "18:30", graceMinutes: 15, fullDayMinutes: 480, halfDayMinutes: 240, overtimeAfterMin: 540, breakMinutes: 60, weeklyOffs: [0] };
 }
 
 /** Checks the viewer may act on another employee's attendance (their manager or HR). */
@@ -31,52 +27,55 @@ function assertCanApprove(v: Viewer, employeeId: string) {
   throw new AuthzError();
 }
 
-export const checkIn = action(
-  z.object({ source: z.enum(["WEB", "MOBILE", "GPS", "SELFIE"]).default("WEB"), latitude: z.coerce.number().min(-90).max(90).optional(), longitude: z.coerce.number().min(-180).max(180).optional() }),
-  async (input, v) => {
-    const employeeId = me(v);
-    const date = today();
-    const existing = await db.attendance.findUnique({ where: { employeeId_date: { employeeId, date } } });
-    if (existing?.checkIn) throw new UserError("You've already checked in today.");
-    if (existing?.status === "LEAVE") throw new UserError("You're on approved leave today. Cancel the leave first if you're working.");
-    const now = new Date();
+const gpsInput = z.object({ source: z.enum(["WEB", "MOBILE", "GPS", "SELFIE"]).default("WEB"), latitude: z.coerce.number().min(-90).max(90).optional(), longitude: z.coerce.number().min(-180).max(180).optional() });
+const hmText = (m: number) => `${Math.floor(m / 60)}h ${m % 60}m`;
+
+/** Check in. Works any number of times a day: each check-in starts a new session. */
+export const checkIn = action(gpsInput, async (input, v) => {
+  const employeeId = me(v);
+  const date = today();
+  const now = new Date();
+  const existing = await db.attendance.findUnique({ where: { employeeId_date: { employeeId, date } }, include: { punches: true } });
+  if (existing?.status === "LEAVE") throw new UserError("You're on approved leave today. Cancel the leave first if you're working.");
+  if (existing?.punches.some((p) => !p.outAt)) throw new UserError("You're already checked in. Check out first.");
+
+  let attendanceId = existing?.id;
+  let message = "Checked in again. Welcome back!";
+  if (!existing?.checkIn) {
+    // First check-in of the day decides late / WFH / off-day.
     const shift = await shiftFor(employeeId);
     const late = istMinutes(now) > hmToMinutes(shift.startTime) + shift.graceMinutes;
     const wfh = await db.wfhRequest.findFirst({ where: { employeeId, status: "APPROVED", startDate: { lte: date }, endDate: { gte: date } } });
     const holiday = await db.holiday.findFirst({ where: { date, type: { not: "OPTIONAL" } } });
     const offDay = shift.weeklyOffs.includes(date.getUTCDay()) || !!holiday;
     const status = wfh ? "WFH" : late && !offDay ? "LATE" : "PRESENT";
-    await db.attendance.upsert({
+    const a = await db.attendance.upsert({
       where: { employeeId_date: { employeeId, date } },
       create: { employeeId, date, checkIn: now, status, isLate: late && !offDay, source: input.source, latitude: input.latitude, longitude: input.longitude, note: offDay ? "Worked on an off day" : null },
       update: { checkIn: now, status, isLate: late && !offDay, source: input.source, latitude: input.latitude, longitude: input.longitude },
     });
-    revalidatePath("/", "layout");
-    return { ok: true as const, message: late && !offDay ? "Checked in — marked late today." : "Checked in. Have a good day!" };
-  },
-);
+    attendanceId = a.id;
+    message = late && !offDay ? "Checked in — marked late today." : "Checked in. Have a good day!";
+  }
+  await db.attendancePunch.create({ data: { attendanceId: attendanceId!, employeeId, inAt: now, source: input.source, latitude: input.latitude, longitude: input.longitude } });
+  await recomputeDay(attendanceId!);
+  revalidatePath("/", "layout");
+  return { ok: true as const, message };
+});
 
-export const checkOut = action(z.object({}), async (_i, v) => {
+/** Check out of the current session. You can check in again later the same day. */
+export const checkOut = action(gpsInput.partial(), async (input, v) => {
   const employeeId = me(v);
   const date = today();
   const a = await db.attendance.findUnique({ where: { employeeId_date: { employeeId, date } } });
-  if (!a?.checkIn) throw new UserError("Check in first.");
-  if (a.checkOut) throw new UserError("You've already checked out today.");
+  const open = a ? await db.attendancePunch.findFirst({ where: { attendanceId: a.id, outAt: null }, orderBy: { inAt: "desc" } }) : null;
+  if (!a || !open) throw new UserError(a?.checkIn ? "You're already checked out. Check in to start a new session." : "Check in first.");
   const now = new Date();
-  const shift = await shiftFor(employeeId);
-  const gross = Math.round((now.getTime() - a.checkIn.getTime()) / 60000);
-  const brk = gross > 5 * 60 ? shift.breakMinutes : 0;
-  const work = Math.max(0, gross - brk);
-  const early = istMinutes(now) < hmToMinutes(shift.endTime) - 10;
-  await db.attendance.update({
-    where: { id: a.id },
-    data: {
-      checkOut: now, breakMinutes: brk, workMinutes: work, overtimeMinutes: Math.max(0, work - (shift.overtimeAfterMin - shift.breakMinutes)), isEarlyExit: early,
-      status: a.status === "WFH" ? "WFH" : work < shift.halfDayMinutes ? "HALF_DAY" : a.status,
-    },
-  });
+  await db.attendancePunch.update({ where: { id: open.id }, data: { outAt: now, outLatitude: input.latitude, outLongitude: input.longitude } });
+  const day = await recomputeDay(a.id);
+  const session = Math.max(0, Math.round((now.getTime() - open.inAt.getTime()) / 60000));
   revalidatePath("/", "layout");
-  return { ok: true as const, message: `Checked out. You worked ${Math.floor(work / 60)}h ${work % 60}m today.` };
+  return { ok: true as const, message: `Checked out. This session: ${hmText(session)} · today so far: ${hmText(day.workMinutes)}.` };
 });
 
 export const requestCorrection = action(
@@ -180,6 +179,10 @@ export const hrSetAttendance = action(
       create: { employeeId: input.employeeId, date, status: input.status, checkIn: ci, checkOut: co, workMinutes: work, source: "CORRECTION", note: input.note },
       update: { status: input.status, ...(ci ? { checkIn: ci } : {}), ...(co ? { checkOut: co, workMinutes: work } : {}), source: "CORRECTION", note: input.note },
     });
+    if (ci) {
+      const row = await db.attendance.findUniqueOrThrow({ where: { employeeId_date: { employeeId: input.employeeId, date } } });
+      await resetPunches(row.id, input.employeeId, ci, co ?? row.checkOut);
+    }
     const e = await db.employee.findUniqueOrThrow({ where: { id: input.employeeId } });
     await audit(v, { action: "attendance.override", entity: "Attendance", entityId: before?.id, summary: `${name(v)} set ${e.firstName} ${e.lastName}'s attendance on ${input.date} to ${input.status}.`, before: before ? { status: before.status } : null, after: { status: input.status } });
     revalidatePath("/attendance");

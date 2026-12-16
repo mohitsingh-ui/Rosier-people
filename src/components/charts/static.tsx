@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { accent } from "@/lib/colors";
 
 const BRAND = "#A56312";
 
@@ -7,7 +8,7 @@ export function BarList({ data, unit = "", hrefPrefix }: { data: { label: string
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <ul className="space-y-2.5">
-      {data.map((d) => {
+      {data.map((d, i) => {
         const row = (
           <>
             <div className="flex items-baseline justify-between gap-3 text-[13px]">
@@ -15,7 +16,7 @@ export function BarList({ data, unit = "", hrefPrefix }: { data: { label: string
               <span className="font-medium tabular-nums text-ink">{d.value}{unit}</span>
             </div>
             <div className="mt-1 h-2 rounded-full bg-soft overflow-hidden">
-              <div className="h-full rounded-full bg-brand-2" style={{ width: `${(d.value / max) * 100}%` }} title={`${d.label}: ${d.value}{unit}`} />
+              <div className="h-full rounded-full" style={{ width: `${(d.value / max) * 100}%`, background: `linear-gradient(90deg, ${accent(i).fg}, ${accent(i).fg}cc)` }} title={`${d.label}: ${d.value}{unit}`} />
             </div>
           </>
         );
@@ -25,7 +26,7 @@ export function BarList({ data, unit = "", hrefPrefix }: { data: { label: string
   );
 }
 
-const STATUS_COLORS: Record<string, string> = { ok: "#3E7A52", info: "#3D6A8C", warn: "#A86B12", bad: "#B0452F", plum: "#6F4A7E", neutral: "#BDB2A2", brand: "#A56312" };
+const STATUS_COLORS: Record<string, string> = { ok: "#1E8E4E", info: "#1D74D0", warn: "#F2A100", bad: "#D23F3F", plum: "#7B4FD6", neutral: "#BDB2A2", brand: "#F26B1D" };
 
 /** Status breakdown: segmented bar + labelled legend with counts (identity never colour-only). */
 export function StatusBreakdown({ items, total }: { items: { label: string; value: number; tone: keyof typeof STATUS_COLORS }[]; total?: number }) {

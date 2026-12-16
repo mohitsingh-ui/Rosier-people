@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { ActionButton } from "@/components/ui/action-button";
 import { EmptyState } from "@/components/ui/misc";
 import { updateTask } from "@/server/people";
+import { accent } from "@/lib/colors";
 
 export const metadata = { title: "My Space" };
 
@@ -34,9 +35,9 @@ export default async function MySpace({ searchParams }: { searchParams: Promise<
             <h1 className="text-[22px]">Everything about you at Rosier</h1>
           </div>
           <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-            {TILES.map(({ href, label, Icon }) => (
-              <li key={href}><Link href={href} className="card flex flex-col items-center gap-2 py-4 px-2 text-center hover:border-line-2 hover:bg-brand-50/40 h-full">
-                <span className="size-10 rounded-full bg-brand-50 text-brand grid place-items-center"><Icon className="size-[18px]" /></span>
+            {TILES.map(({ href, label, Icon }, i) => (
+              <li key={href}><Link href={href} className="card flex flex-col items-center gap-2 py-4 px-2 text-center hover:-translate-y-0.5 hover:shadow-pop transition-all h-full">
+                <span className="size-11 rounded-[12px] grid place-items-center" style={{ background: accent(i).bg, color: accent(i).fg }}><Icon className="size-5" /></span>
                 <span className="text-[12.5px] text-ink-2 leading-tight">{label}</span>
               </Link></li>
             ))}

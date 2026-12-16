@@ -13,9 +13,9 @@ export function Tabs({ tabs, active, base, param = "tab" }: { tabs: { key: strin
           return (
             <li key={t.key}>
               <Link href={href} scroll={false} aria-current={on ? "page" : undefined}
-                className={cn("inline-flex items-center gap-1.5 px-3 py-2.5 text-[13.5px] border-b-2 -mb-px transition-colors", on ? "border-brand text-brand font-medium" : "border-transparent text-muted hover:text-ink")}>
+                className={cn("inline-flex items-center gap-1.5 px-3 py-2.5 text-[13.5px] border-b-2 -mb-px transition-colors", on ? "border-orange text-brand font-semibold" : "border-transparent text-muted hover:text-ink")}>
                 {t.label}
-                {t.count != null && <span className={cn("rounded-full px-1.5 text-[11px]", on ? "bg-brand-50" : "bg-soft")}>{t.count}</span>}
+                {t.count != null && <span className={cn("rounded-full px-1.5 text-[11px]", on ? "bg-orange text-white" : "bg-soft")}>{t.count}</span>}
               </Link>
             </li>
           );
@@ -94,9 +94,9 @@ export function ActivityFeed({ items }: { items: { id: string; lead?: ReactNode;
 }
 
 export function Progress({ value, tone = "brand", className }: { value: number; tone?: "brand" | "ok" | "warn" | "bad"; className?: string }) {
-  const c = { brand: "bg-brand-2", ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" }[tone];
+  const c = { brand: "bg-gradient-to-r from-brand-2 to-orange", ok: "bg-gradient-to-r from-green to-teal", warn: "bg-gradient-to-r from-amber to-orange", bad: "bg-gradient-to-r from-pink to-bad" }[tone];
   return (
-    <div className={cn("h-1.5 w-full rounded-full bg-soft overflow-hidden", className)} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+    <div className={cn("h-2 w-full rounded-full bg-soft overflow-hidden", className)} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
       <div className={cn("h-full rounded-full", c)} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
     </div>
   );

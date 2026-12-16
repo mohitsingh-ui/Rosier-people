@@ -1,4 +1,5 @@
 import "server-only";
+import { resetPunches } from "@/lib/attendance-calc";
 import { db } from "@/lib/db";
 import { defineWorkflow } from "@/lib/workflow";
 import { notifyEmployees, notifyPermission, notifyUsers } from "@/lib/notify";
@@ -202,6 +203,8 @@ defineWorkflow<{ correctionId: string; status: string; actorName: string }>("att
         create: { employeeId: c.employeeId, date: c.date, checkIn, checkOut, workMinutes: work, breakMinutes: brk, status: "PRESENT", source: "CORRECTION" },
         update: { checkIn, checkOut, workMinutes: work, status: existing?.status === "WFH" ? "WFH" : "PRESENT", isLate: false, source: "CORRECTION" },
       });
+      const row = await db.attendance.findUniqueOrThrow({ where: { employeeId_date: { employeeId: c.employeeId, date: c.date } } });
+      await resetPunches(row.id, c.employeeId, checkIn, checkOut);
     },
   },
   {

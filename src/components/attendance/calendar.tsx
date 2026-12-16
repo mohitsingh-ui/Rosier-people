@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { fmtTime, isoOf, minutesToHM, monthRange, today, fmtDate } from "@/lib/dates";
+import { accentFor } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 
 const CELL: Record<string, { label: string; cls: string; short: string }> = {
@@ -65,7 +66,7 @@ export async function AttendanceCalendar({ employeeId, month, baseHref }: { empl
     <div>
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-5">
         {[["Days present", summary.present], ["Late arrivals", summary.late], ["Early exits", summary.early], ["WFH", summary.wfh], ["Leave", summary.leave], ["Avg. hours / day", minutesToHM(summary.avgMinutes)], ["Overtime", minutesToHM(summary.overtime)]].map(([l, val]) => (
-          <div key={l as string} className="rounded-ctl border border-line bg-white px-3.5 py-2.5"><div className="text-[12px] text-muted">{l}</div><div className="text-[18px] font-semibold tabular-nums">{val}</div></div>
+          <div key={l as string} className="rounded-ctl px-3.5 py-2.5" style={{ background: accentFor(l as string).bg }}><div className="text-[12px] font-medium" style={{ color: accentFor(l as string).fg }}>{l}</div><div className="text-[18px] font-semibold tabular-nums">{val}</div></div>
         ))}
       </div>
       <div className="flex items-center justify-between mb-3">
@@ -82,7 +83,7 @@ export async function AttendanceCalendar({ employeeId, month, baseHref }: { empl
           const c = d.status ? CELL[d.status] : null;
           const tip = [fmtDate(d.date, "EEE d MMM"), c?.label, d.holiday, d.rec?.checkIn ? `In ${fmtTime(d.rec.checkIn)}` : null, d.rec?.checkOut ? `Out ${fmtTime(d.rec.checkOut)}` : null, d.rec?.workMinutes ? minutesToHM(d.rec.workMinutes) : null].filter(Boolean).join(" · ");
           return (
-            <div key={d.iso} title={tip} className={cn("rounded-lg min-h-14 sm:min-h-16 p-1.5 flex flex-col items-center justify-between text-[11px]", c ? c.cls : "bg-white border border-dashed border-line", d.iso === isoOf(today()) && "ring-2 ring-brand-2")}>
+            <div key={d.iso} title={tip} className={cn("rounded-lg min-h-14 sm:min-h-16 p-1.5 flex flex-col items-center justify-between text-[11px]", c ? c.cls : "bg-white border border-dashed border-line", d.iso === isoOf(today()) && "ring-2 ring-orange")}>
               <span className="text-[12.5px] font-semibold text-ink/80">{d.date.getUTCDate()}</span>
               <span className="font-medium">{c?.short ?? ""}</span>
               {d.rec?.workMinutes ? <span className="hidden sm:block text-[10px] opacity-80">{Math.floor(d.rec.workMinutes / 60)}h{String(d.rec.workMinutes % 60).padStart(2, "0")}</span> : <span className="hidden sm:block text-[10px]">&nbsp;</span>}

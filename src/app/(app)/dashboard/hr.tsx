@@ -55,13 +55,13 @@ export async function HrOverview({ v }: { v: Viewer }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
-        <MetricCard label="Total employees" value={current.length} href="/people" />
-        <MetricCard label="Active" value={active.length} hint={`${all.filter((e) => e.status === "PROBATION").length} on probation`} href="/people?status=ACTIVE" />
-        <MetricCard label="New joiners" value={newJoiners.length} hint="This month & next 30 days" href="/onboarding" />
-        <MetricCard label="On leave today" value={onLeave} href="/leave?tab=calendar" />
-        <MetricCard label="Pending approvals" value={approvals.total} tone={approvals.total ? "warn" : undefined} href="/leave?tab=approvals" />
-        <MetricCard label="Documents expiring" value={expiring.length} hint="Next 30 days" tone={expiring.some((d) => (expiryState(d.expiryDate)?.days ?? 99) < 0) ? "bad" : expiring.length ? "warn" : undefined} href="/documents?tab=attention" />
-        <MetricCard label="Open HR requests" value={openTickets} href="/helpdesk" />
+        <MetricCard accentIndex={7} label="Total employees" value={current.length} href="/people" />
+        <MetricCard accentIndex={5} label="Active" value={active.length} hint={`${all.filter((e) => e.status === "PROBATION").length} on probation`} href="/people?status=ACTIVE" />
+        <MetricCard accentIndex={2} label="New joiners" value={newJoiners.length} hint="This month & next 30 days" href="/onboarding" />
+        <MetricCard accentIndex={3} label="On leave today" value={onLeave} href="/leave?tab=calendar" />
+        <MetricCard accentIndex={0} label="Pending approvals" value={approvals.total} tone={approvals.total ? "warn" : undefined} href="/leave?tab=approvals" />
+        <MetricCard accentIndex={6} label="Documents expiring" value={expiring.length} hint="Next 30 days" tone={expiring.some((d) => (expiryState(d.expiryDate)?.days ?? 99) < 0) ? "bad" : expiring.length ? "warn" : undefined} href="/documents?tab=attention" />
+        <MetricCard accentIndex={4} label="Open HR requests" value={openTickets} href="/helpdesk" />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">

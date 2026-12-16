@@ -234,6 +234,8 @@ model Employee {
   documents        EmployeeDocument[]
   acknowledgements DocumentAcknowledgement[]
   attendance       Attendance[]
+  punches          AttendancePunch[]
+  photo            EmployeePhoto?
   corrections      AttendanceCorrection[] @relation("CorrectionEmployee")
   correctionsDecided AttendanceCorrection[] @relation("CorrectionApprover")
   wfhRequests      WfhRequest[]    @relation("WfhEmployee")
@@ -556,12 +558,46 @@ model Attendance {
   selfieKey       String?
   note            String?
   corrections     AttendanceCorrection[]
+  punches         AttendancePunch[]
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
   @@unique([employeeId, date])
   @@index([date])
   @@map("attendance")
+}
+
+/// One check-in → check-out session. A day can have several; outAt is null while checked in.
+model AttendancePunch {
+  id           String           @id @default(cuid())
+  attendanceId String
+  attendance   Attendance       @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  employeeId   String
+  employee     Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  inAt         DateTime
+  outAt        DateTime?
+  source       AttendanceSource @default(WEB)
+  latitude     Float?
+  longitude    Float?
+  outLatitude  Float?
+  outLongitude Float?
+  createdAt    DateTime         @default(now())
+
+  @@index([attendanceId])
+  @@index([employeeId, inAt])
+  @@map("attendance_punches")
+}
+
+/// Profile photo, kept in the database (small, resized in the browser) so it survives
+/// hosts whose disks are wiped on restart.
+model EmployeePhoto {
+  employeeId String   @id
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  data       Bytes
+  mimeType   String
+  updatedAt  DateTime @updatedAt
+
+  @@map("employee_photos")
 }
 
 model AttendanceCorrection {
