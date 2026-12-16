@@ -16,7 +16,7 @@ on:
       - "scripts/mobile-sync.mjs"
       - "package.json"
       - "package-lock.json"
-      - ".github/workflows/android-apk.yml"
+      - ".github/workflows/main.yml"
   workflow_dispatch:
     inputs:
       app_url:
@@ -155,7 +155,7 @@ jobs:
           [ -n "$(ls -A dist)" ] || { echo "::error::No APK/AAB was produced"; exit 1; }
 
       - name: Upload build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: rosier-people-${{ steps.cfg.outputs.version }}-${{ steps.cfg.outputs.type }}
           path: dist/*
