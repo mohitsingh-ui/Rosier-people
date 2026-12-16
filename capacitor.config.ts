@@ -5,9 +5,9 @@ import type { CapacitorConfig } from "@capacitor/cli";
 // permission check still happens on the server, exactly as on the web.
 //
 // ROSIER_APP_URL is read when you run `npx cap sync` (the build workflow sets it):
-//   production:        https://people.rosierfoods.com
+//   production:        https://rosier-people.onrender.com (Render)
 //   Android emulator:  http://10.0.2.2:3000   (your laptop's `npm run dev`)
-const appUrl = (process.env.ROSIER_APP_URL ?? "https://people.rosierfoods.com").replace(/\/+$/, "");
+const appUrl = (process.env.ROSIER_APP_URL || "https://rosier-people.onrender.com").replace(/\/+$/, "");
 const host = new URL(appUrl).host;
 const cleartext = appUrl.startsWith("http://");
 

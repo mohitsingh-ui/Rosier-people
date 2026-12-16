@@ -75,7 +75,7 @@ jobs:
           URL="${INPUT_URL:-$VAR_URL}"
           URL="${URL%/}"
           if [ -z "$URL" ]; then
-            URL="https://people.rosierfoods.com"
+            URL="https://rosier-people.onrender.com"
             echo "::notice::ROSIER_APP_URL repository variable not set, using $URL"
           fi
           if [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ] && [[ "$URL" != https://* ]]; then
